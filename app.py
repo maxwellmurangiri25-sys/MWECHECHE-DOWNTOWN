@@ -23,13 +23,15 @@ h1{text-align:center;color:#FFD700;font-size:32px}
 .card{background:#222;padding:15px;border-radius:12px;text-align:center;margin:10px 0}
 .card b{color:#00FF88;font-size:20px}
 .btn{display:block;background:#FFD700;color:#000;text-align:center;padding:14px;border-radius:10px;font-weight:bold;text-decoration:none;margin:15px 0}
-table{width:100%;border-collapse:collapse;background:#222;border-radius:10px;overflow:hidden}
-th{background:#FFD700;color:#000;padding:10px}
-td{padding:10px;text-align:center;border-bottom:1px solid #444}
+table{width:100%;border-collapse:collapse;background:#222;border-radius:10px;display:block;overflow-x:auto;white-space:nowrap;font-size:13px}
+th{background:#FFD700;color:#000;padding:8px}
+td{padding:8px;text-align:center;border-bottom:1px solid #444}
 a{color:#00FF88;text-decoration:none;font-weight:bold}
 input{width:100%;padding:12px;margin:5px 0;border-radius:8px;border:none}
 button{background:#FFD700;padding:14px;width:100%;border:none;border-radius:10px;font-weight:bold;font-size:16px}
 .box{background:#222;padding:15px;border-radius:12px}
+.edit{color:#FFD700}
+.del{color:#FF4444}
 </style>
 """
 
@@ -43,12 +45,13 @@ def home():
     week_qty = sum(s["qty"] for s in week_sales)
     rows = ""
     for b in beers:
-        rows += f"<tr><td>{b['name']}</td><td>{b['buying']}</td><td>{b['selling']}</td><td>{b['stock']}</td><td>{b['date']}</td><td><a href='/sell/{b['name']}'>UZA</a></td></tr>"
+        rows += f"<tr><td>{b['name']}</td><td>{b['buying']}</td><td>{b['selling']}</td><td>{b['stock']}</td><td>{b['date']}</td><td><a href='/sell/{b['name']}'>UZA</a> | <a class='edit' href='/edit/{b['name']}'>EDIT</a> | <a class='del' href='/delete/{b['name']}'>DELETE</a></td></tr>"
     srows = ""
-    for s in reversed(sales):
+    for i, s in enumerate(reversed(sales)):
         rev = s["qty"] * s["selling"]
         prof = s["qty"] * (s["selling"] - s["buying"])
-        srows += f"<tr><td>{s['date']}</td><td>{s['name']}</td><td>{s['qty']}</td><td>{rev}</td><td>{prof}</td></tr>"
+        real_idx = len(sales) - 1 - i
+        srows += f"<tr><td>{s['date']}</td><td>{s['name']}</td><td>{s['qty']}</td><td>{rev}</td><td>{prof}</td><td><a class='del' href='/delete_sale/{real_idx}'>DELETE</a></td></tr>"
     return f"""
     {STYLE}
     <h1>🍻 MWECHECHE DOWNTOWN 🍻</h1>
@@ -57,7 +60,7 @@ def home():
     <h2>🍺 BEERS STOCK</h2>
     <table><tr><th>Beer</th><th>Buying</th><th>Selling</th><th>Stock</th><th>Date</th><th>Action</th></tr>{rows}</table>
     <h2>🧾 SALES - KWA SIKU</h2>
-    <table><tr><th>Date</th><th>Beer</th><th>Qty</th><th>Mauzo</th><th>Faida</th></tr>{srows}</table>
+    <table><tr><th>Date</th><th>Beer</th><th>Qty</th><th>Mauzo</th><th>Faida</th><th>Action</th></tr>{srows}</table>
     """
 
 @app.route("/add", methods=["GET", "POST"])
@@ -94,6 +97,51 @@ def add():
     <button>SAVE</button>
     </form><br><a href='/'>⬅ Rudi</a></div>
     """
+
+@app.route("/edit/<name>", methods=["GET", "POST"])
+def edit(name):
+    beers, sales = load_data()
+    beer = None
+    for b in beers:
+        if b["name"] == name:
+            beer = b
+    if not beer:
+        return redirect("/")
+    if request.method == "POST":
+        beer["name"] = request.form["name"]
+        beer["buying"] = int(request.form["buying"])
+        beer["selling"] = int(request.form["selling"])
+        beer["stock"] = int(request.form["stock"])
+        beer["date"] = request.form["date"]
+        save_data(beers, sales)
+        return redirect("/")
+    return f"""
+    {STYLE}
+    <div class='box'><h1>EDIT {beer['name']}</h1>
+    <form method='POST'>
+    Jina: <input name='name' value='{beer['name']}' required><br>
+    Buying: <input name='buying' type='number' value='{beer['buying']}' required><br>
+    Selling: <input name='selling' type='number' value='{beer['selling']}' required><br>
+    Stock: <input name='stock' type='number' value='{beer['stock']}' required><br>
+    Date: <input name='date' type='date' value='{beer['date']}' required><br>
+    <button>SAVE CHANGES</button>
+    </form><br><a href='/'>⬅ Rudi</a></div>
+    """
+
+@app.route("/delete/<name>")
+def delete(name):
+    beers, sales = load_data()
+    beers = [b for b in beers if b["name"] != name]
+    save_data(beers, sales)
+    return redirect("/")
+
+@app.route("/delete_sale/<int:idx>")
+def delete_sale(idx):
+    beers, sales = load_data()
+    if 0 <= idx < len(sales):
+        sales.pop(idx)
+        save_data(beers, sales)
+    return redirect("/")
 
 @app.route("/sell/<name>", methods=["GET", "POST"])
 def sell(name):
