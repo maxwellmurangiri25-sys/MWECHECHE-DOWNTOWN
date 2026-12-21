@@ -16,6 +16,23 @@ def save_data(beers, sales):
     with open(DATA_FILE, "w") as f:
         json.dump({"beers": beers, "sales": sales}, f, indent=2)
 
+STYLE = """
+<style>
+body{font-family:Arial;background:#111;color:#fff;margin:0;padding:15px}
+h1{text-align:center;color:#FFD700;font-size:32px}
+.card{background:#222;padding:15px;border-radius:12px;text-align:center;margin:10px 0}
+.card b{color:#00FF88;font-size:20px}
+.btn{display:block;background:#FFD700;color:#000;text-align:center;padding:14px;border-radius:10px;font-weight:bold;text-decoration:none;margin:15px 0}
+table{width:100%;border-collapse:collapse;background:#222;border-radius:10px;overflow:hidden}
+th{background:#FFD700;color:#000;padding:10px}
+td{padding:10px;text-align:center;border-bottom:1px solid #444}
+a{color:#00FF88;text-decoration:none;font-weight:bold}
+input{width:100%;padding:12px;margin:5px 0;border-radius:8px;border:none}
+button{background:#FFD700;padding:14px;width:100%;border:none;border-radius:10px;font-weight:bold;font-size:16px}
+.box{background:#222;padding:15px;border-radius:12px}
+</style>
+"""
+
 @app.route("/")
 def home():
     beers, sales = load_data()
@@ -26,14 +43,21 @@ def home():
     week_qty = sum(s["qty"] for s in week_sales)
     rows = ""
     for b in beers:
-        rows += f"<tr><td>{b['name']}</td><td>{b['buying']}</td><td>{b['selling']}</td><td>{b['stock']}</td><td>{b['date']}</td><td><a href='/sell/{b['name']}'>Uza</a></td></tr>"
+        rows += f"<tr><td>{b['name']}</td><td>{b['buying']}</td><td>{b['selling']}</td><td>{b['stock']}</td><td>{b['date']}</td><td><a href='/sell/{b['name']}'>UZA</a></td></tr>"
+    srows = ""
+    for s in reversed(sales):
+        rev = s["qty"] * s["selling"]
+        prof = s["qty"] * (s["selling"] - s["buying"])
+        srows += f"<tr><td>{s['date']}</td><td>{s['name']}</td><td>{s['qty']}</td><td>{rev}</td><td>{prof}</td></tr>"
     return f"""
-    <h1>MWECHECHE DOWNTOWN</h1>
-    <h2>Weekly Report</h2>
-    <p>Chupa: <b>{week_qty}</b> | Mauzo: <b>{week_revenue}</b> | Faida: <b>{week_profit}</b></p>
-    <a href='/add'>+ Ongeza Beer</a>
-    <h2>Beers Stock</h2>
-    <table border='1'><tr><th>Beer</th><th>Buying</th><th>Selling</th><th>Stock</th><th>Date Added</th><th>Action</th></tr>{rows}</table>
+    {STYLE}
+    <h1>🍻 MWECHECHE DOWNTOWN 🍻</h1>
+    <div class='card'><h2>📊 WEEKLY REPORT</h2><p>Chupa: <b>{week_qty}</b> | Mauzo: <b>{week_revenue}</b> | Faida: <b>{week_profit}</b></p></div>
+    <a class='btn' href='/add'>+ ONGEZA BEER</a>
+    <h2>🍺 BEERS STOCK</h2>
+    <table><tr><th>Beer</th><th>Buying</th><th>Selling</th><th>Stock</th><th>Date</th><th>Action</th></tr>{rows}</table>
+    <h2>🧾 SALES - KWA SIKU</h2>
+    <table><tr><th>Date</th><th>Beer</th><th>Qty</th><th>Mauzo</th><th>Faida</th></tr>{srows}</table>
     """
 
 @app.route("/add", methods=["GET", "POST"])
@@ -58,17 +82,17 @@ def add():
             beers.append({"name": name, "buying": buying, "selling": selling, "stock": qty, "date": date})
         save_data(beers, sales)
         return redirect("/")
-    return """
-    <h1>Ongeza Beer</h1>
+    return f"""
+    {STYLE}
+    <div class='box'><h1>ONGEZA BEER</h1>
     <form method='POST'>
-    Jina: <input name='name' required><br><br>
-    Buying: <input name='buying' type='number' required><br><br>
-    Selling: <input name='selling' type='number' required><br><br>
-    Qty Added: <input name='qty' type='number' required><br><br>
-    Date: <input name='date' type='date' required><br><br>
-    <button>Save</button>
-    </form>
-    <a href='/'>Rudi</a>
+    Jina: <input name='name' required><br>
+    Buying: <input name='buying' type='number' required><br>
+    Selling: <input name='selling' type='number' required><br>
+    Qty Added: <input name='qty' type='number' required><br>
+    Date: <input name='date' type='date' required><br>
+    <button>SAVE</button>
+    </form><br><a href='/'>⬅ Rudi</a></div>
     """
 
 @app.route("/sell/<name>", methods=["GET", "POST"])
@@ -84,13 +108,13 @@ def sell(name):
         save_data(beers, sales)
         return redirect("/")
     return f"""
-    <h1>Uza {name}</h1>
+    {STYLE}
+    <div class='box'><h1>UZA {name}</h1>
     <form method='POST'>
-    Qty: <input name='qty' type='number' required><br><br>
-    Date: <input name='date' type='date' required><br><br>
-    <button>Uza</button>
-    </form>
-    <a href='/'>Rudi</a>
+    Qty: <input name='qty' type='number' required><br>
+    Date: <input name='date' type='date' required><br>
+    <button>UZA</button>
+    </form><br><a href='/'>⬅ Rudi</a></div>
     """
 
 if __name__ == "__main__":
